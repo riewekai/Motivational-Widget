@@ -1,0 +1,175 @@
+{
+  "enabled": true,
+  "show": "mixed",
+  "changeEveryMinutes": 240,
+  "messages": [
+    {
+      "id": 1,
+      "kind": "bible",
+      "title": "Philippians 4:13",
+      "text": "I can do all things through Christ which strengtheneth me.",
+      "approved": true
+    },
+    {
+      "id": 2,
+      "kind": "motivation",
+      "title": "Small steps",
+      "text": "One small step still moves you forward.",
+      "approved": true
+    },
+    {
+      "id": 3,
+      "kind": "bible",
+      "title": "Psalm 118:24",
+      "text": "This is the day which the LORD hath made; we will rejoice and be glad in it.",
+      "approved": true
+    },
+    {
+      "id": 4,
+      "kind": "motivation",
+      "title": "Begin again",
+      "text": "You can start over at any hour of the day.",
+      "approved": true
+    },
+    {
+      "id": 5,
+      "kind": "bible",
+      "title": "Psalm 23:1",
+      "text": "The LORD is my shepherd; I shall not want.",
+      "approved": true
+    },
+    {
+      "id": 6,
+      "kind": "motivation",
+      "title": "Steady",
+      "text": "Go slowly if you must, but keep going.",
+      "approved": true
+    },
+    {
+      "id": 7,
+      "kind": "bible",
+      "title": "Proverbs 3:5",
+      "text": "Trust in the LORD with all thine heart; and lean not unto thine own understanding.",
+      "approved": true
+    },
+    {
+      "id": 8,
+      "kind": "motivation",
+      "title": "Courage",
+      "text": "Being nervous means you are doing something that matters.",
+      "approved": true
+    },
+    {
+      "id": 9,
+      "kind": "bible",
+      "title": "Psalm 46:1",
+      "text": "God is our refuge and strength, a very present help in trouble.",
+      "approved": true
+    },
+    {
+      "id": 10,
+      "kind": "motivation",
+      "title": "Today",
+      "text": "Do the next right thing, then the one after it.",
+      "approved": true
+    },
+    {
+      "id": 11,
+      "kind": "bible",
+      "title": "Psalm 56:3",
+      "text": "What time I am afraid, I will trust in thee.",
+      "approved": true
+    },
+    {
+      "id": 12,
+      "kind": "motivation",
+      "title": "Rest",
+      "text": "Rest is part of the work, not a break from it.",
+      "approved": true
+    },
+    {
+      "id": 13,
+      "kind": "bible",
+      "title": "2 Timothy 1:7",
+      "text": "For God hath not given us the spirit of fear; but of power, and of love, and of a sound mind.",
+      "approved": true
+    },
+    {
+      "id": 14,
+      "kind": "motivation",
+      "title": "Practice",
+      "text": "Every expert was once a beginner who came back the next day.",
+      "approved": true
+    },
+    {
+      "id": 15,
+      "kind": "bible",
+      "title": "1 Corinthians 16:14",
+      "text": "Let all your things be done with charity.",
+      "approved": true
+    },
+    {
+      "id": 16,
+      "kind": "motivation",
+      "title": "Focus",
+      "text": "Give one thing your full attention and let the rest wait.",
+      "approved": true
+    },
+    {
+      "id": 17,
+      "kind": "bible",
+      "title": "1 Peter 5:7",
+      "text": "Casting all your care upon him; for he careth for you.",
+      "approved": true
+    },
+    {
+      "id": 18,
+      "kind": "motivation",
+      "title": "Patience",
+      "text": "Roots grow long before anyone sees the tree.",
+      "approved": true
+    },
+    {
+      "id": 19,
+      "kind": "bible",
+      "title": "Psalm 119:105",
+      "text": "Thy word is a lamp unto my feet, and a light unto my path.",
+      "approved": true
+    },
+    {
+      "id": 20,
+      "kind": "motivation",
+      "title": "Kindness",
+      "text": "Speak to yourself the way you would speak to a friend.",
+      "approved": true
+    },
+    {
+      "id": 21,
+      "kind": "bible",
+      "title": "Proverbs 16:3",
+      "text": "Commit thy works unto the LORD, and thy thoughts shall be established.",
+      "approved": true
+    },
+    {
+      "id": 22,
+      "kind": "motivation",
+      "title": "Effort",
+      "text": "Finished and honest beats perfect and never started.",
+      "approved": true
+    },
+    {
+      "id": 23,
+      "kind": "bible",
+      "title": "Romans 12:21",
+      "text": "Be not overcome of evil, but overcome evil with good.",
+      "approved": true
+    },
+    {
+      "id": 24,
+      "kind": "motivation",
+      "title": "Hope",
+      "text": "A hard morning can still become a good day.",
+      "approved": true
+    }
+  ]
+}

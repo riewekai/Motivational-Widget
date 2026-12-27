@@ -1,0 +1,145 @@
+#!/usr/bin/env python3
+"""Control the Motivational Widget from your terminal.
+
+Every change is written to control.json, committed and pushed to GitHub.
+The widget picks it up the next time iOS refreshes it.
+"""
+import argparse, json, os, re, subprocess, sys
+
+ROOT = os.path.dirname(os.path.realpath(__file__))
+FILE = os.path.join(ROOT, "control.json")
+KINDS = ("bible", "motivation")
+MAX_TEXT, MAX_TITLE, MAX_MESSAGES = 110, 24, 200
+MIN_EVERY, MAX_EVERY = 15, 10080
+
+
+def fail(message):
+    sys.exit("motiv: " + message)
+
+
+def git(*args):
+    done = subprocess.run(["git", "-C", ROOT, *args], capture_output=True, text=True)
+    if done.returncode:
+        fail("git %s failed:\n%s" % (args[0], (done.stderr or done.stdout).strip()))
+    return done.stdout
+
+
+def load():
+    with open(FILE, encoding="utf-8") as f:
+        return json.load(f)
+
+
+def pull():
+    git("pull", "--quiet", "--rebase", "--autostash")
+
+
+def save(data, summary):
+    with open(FILE, "w", encoding="utf-8") as f:
+        f.write(json.dumps(data, indent=2, ensure_ascii=False) + "\n")
+    if not git("status", "--porcelain", "--", "control.json").strip():
+        print("Nothing to change.")
+        return
+    git("commit", "--quiet", "-m", summary, "--", "control.json")
+    git("push", "--quiet")
+    print(summary + ". Pushed; the widget shows it after its next refresh.")
+
+
+def minutes(text):
+    m = re.fullmatch(r"(\d+)\s*(m|min|h|d)?", text.strip().lower())
+    if not m:
+        raise argparse.ArgumentTypeError("use a time such as 30m, 4h or 1d")
+    value = int(m[1]) * {"h": 60, "d": 1440}.get(m[2], 1)
+    if not MIN_EVERY <= value <= MAX_EVERY:
+        raise argparse.ArgumentTypeError("must be between 15m and 7d")
+    return value
+
+
+def say(value):
+    if value % 1440 == 0:
+        return "%dd" % (value // 1440)
+    return "%dh" % (value // 60) if value % 60 == 0 else "%dm" % value
+
+
+def one_line(text, limit, name):
+    text = " ".join(text.split())
+    if not text:
+        fail("the %s is empty" % name)
+    if len(text) > limit:
+        fail("the %s has %d characters; the widget has room for %d" % (name, len(text), limit))
+    return text
+
+
+def find(data, ids):
+    known = {m["id"]: m for m in data["messages"]}
+    missing = [i for i in ids if i not in known]
+    if missing:
+        fail("no message with id %s (see: motiv list)" % ", ".join(map(str, missing)))
+    return [known[i] for i in ids]
+
+
+def main():
+    p = argparse.ArgumentParser(prog="motiv", description="Control the Motivational Widget from your terminal.")
+    s = p.add_subparsers(dest="cmd", required=True, metavar="command")
+    s.add_parser("status", help="show the current settings")
+    x = s.add_parser("list", help="list the messages")
+    x.add_argument("--waiting", action="store_true", help="only those that are not approved")
+    s.add_parser("on", help="show messages on the widget")
+    s.add_parser("off", help="pause the widget")
+    x = s.add_parser("show", help="choose the kind of messages")
+    x.add_argument("kind", choices=("mixed",) + KINDS)
+    x = s.add_parser("every", help="how often the message changes: 30m, 4h, 1d")
+    x.add_argument("time", type=minutes)
+    x = s.add_parser("add", help="add a message; it waits for your approval")
+    x.add_argument("kind", choices=KINDS)
+    x.add_argument("text")
+    x.add_argument("--title", help="the Bible reference, or a short heading")
+    x.add_argument("--approve", action="store_true", help="approve it at once")
+    for name, text in (("approve", "let the widget show these"), ("hide", "keep these off the widget"), ("remove", "delete these")):
+        x = s.add_parser(name, help=text)
+        x.add_argument("ids", type=int, nargs="+", metavar="id")
+    a = p.parse_args()
+
+    pull()
+    data = load()
+    messages = data["messages"]
+    if a.cmd == "status":
+        ok = sum(m["approved"] for m in messages)
+        print("Widget:   %s" % ("on" if data["enabled"] else "paused"))
+        print("Showing:  %s" % data["show"])
+        print("Changes:  every %s" % say(data["changeEveryMinutes"]))
+        print("Messages: %d approved, %d waiting or hidden" % (ok, len(messages) - ok))
+    elif a.cmd == "list":
+        for m in messages:
+            if not (a.waiting and m["approved"]):
+                print("%3d  [%s] %-10s  %s: %s" % (m["id"], "x" if m["approved"] else " ", m["kind"], m["title"], m["text"]))
+    elif a.cmd in ("on", "off"):
+        data["enabled"] = a.cmd == "on"
+        save(data, "Turn the widget " + a.cmd)
+    elif a.cmd == "show":
+        data["show"] = a.kind
+        save(data, "Show %s messages" % a.kind)
+    elif a.cmd == "every":
+        data["changeEveryMinutes"] = a.time
+        save(data, "Change the message every " + say(a.time))
+    elif a.cmd == "add":
+        if len(messages) >= MAX_MESSAGES:
+            fail("there is room for %d messages; remove one first" % MAX_MESSAGES)
+        if a.kind == "bible" and not a.title:
+            fail('a Bible verse needs its reference: --title "Psalm 23:1"')
+        new = {"id": max([m["id"] for m in messages], default=0) + 1, "kind": a.kind,
+               "title": one_line(a.title or "Motivation", MAX_TITLE, "title"),
+               "text": one_line(a.text, MAX_TEXT, "text"), "approved": a.approve}
+        messages.append(new)
+        save(data, "Add message %d%s" % (new["id"], "" if a.approve else " (waiting for approval)"))
+    else:
+        chosen = find(data, a.ids)
+        if a.cmd == "remove":
+            data["messages"] = [m for m in messages if m not in chosen]
+        else:
+            for m in chosen:
+                m["approved"] = a.cmd == "approve"
+        save(data, "%s message %s" % (a.cmd.capitalize(), ", ".join(map(str, a.ids))))
+
+
+if __name__ == "__main__":
+    main()

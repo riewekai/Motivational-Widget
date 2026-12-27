@@ -1,0 +1,162 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; connect-src https://api.github.com; style-src 'unsafe-inline'; script-src 'unsafe-inline'; img-src data:; base-uri 'none'; form-action 'none'">
+<meta name="referrer" content="no-referrer">
+<title>Motivational Widget</title>
+<style>
+:root { color-scheme: light dark; --bg: #fff; --ink: #1c1416; --gray: #6b5f62; --line: #ddd3d5; --red: #9e0117; --on-red: #fff; --soft: #f8f3f4; --gold: #ffd57b; --bad: #a3001b; }
+@media (prefers-color-scheme: dark) { :root { --bg: #171113; --ink: #f5eff0; --gray: #b6a9ac; --line: #43363a; --red: #ff8f9c; --on-red: #2b0208; --soft: #221a1c; --bad: #ff9aa6; } }
+* { box-sizing: border-box; }
+body { margin: 0; background: var(--bg); color: var(--ink); font: 16px/1.5 ui-rounded, system-ui, sans-serif; }
+main { max-width: 760px; margin: 0 auto; padding: 32px 20px 120px; }
+h1 { font-size: 28px; line-height: 1.2; margin: 0 0 4px; }
+h2 { font-size: 20px; margin: 40px 0 12px; }
+p { margin: 0 0 12px; } .gray { color: var(--gray); }
+label { font-weight: 600; }
+input[type=text], input[type=password], select, textarea { width: 100%; font: inherit; color: inherit; background: var(--bg); border: 1px solid var(--line); border-radius: 10px; padding: 9px 12px; min-height: 44px; }
+textarea { resize: vertical; min-height: 76px; }
+button { font: inherit; font-weight: 600; min-height: 44px; padding: 0 18px; border-radius: 22px; border: 1px solid var(--line); background: transparent; color: inherit; cursor: pointer; }
+button.main { background: var(--red); border-color: var(--red); color: var(--on-red); }
+button:disabled { opacity: .5; cursor: default; }
+:focus-visible { outline: 3px solid var(--gold); outline-offset: 2px; }
+.grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(200px, 1fr)); gap: 16px; }
+.check { display: flex; align-items: center; gap: 10px; min-height: 44px; }
+.check input, li input { width: 22px; height: 22px; accent-color: var(--red); flex: none; margin: 0; }
+ul { list-style: none; margin: 0; padding: 0; }
+li { display: grid; grid-template-columns: 22px 1fr auto; gap: 14px; align-items: center; padding: 12px 0; border-top: 1px solid var(--line); }
+li label { font-weight: 400; overflow-wrap: anywhere; min-width: 0; } li b { display: block; }
+li.off label { color: var(--gray); }
+li button { min-height: 40px; padding: 0 14px; }
+.row { display: flex; flex-wrap: wrap; gap: 12px; align-items: center; }
+#bar { position: fixed; inset: auto 0 0 0; background: var(--soft); border-top: 1px solid var(--line); }
+#bar .row { max-width: 760px; margin: 0 auto; padding: 12px 20px; justify-content: space-between; }
+#note { flex: 1 1 220px; } #note.bad { color: var(--bad); font-weight: 600; }
+details { margin-top: 40px; border-top: 1px solid var(--line); padding-top: 16px; } summary { cursor: pointer; font-weight: 600; min-height: 32px; }
+details > * + * { margin-top: 12px; }
+</style>
+</head>
+<body>
+<main>
+  <h1>Motivational Widget</h1>
+  <p class="gray">Choose what your iPhone shows and how often it changes.</p>
+  <form id="controls" hidden>
+    <h2>Widget</h2>
+    <div class="check"><input type="checkbox" id="enabled"><label for="enabled">Show messages on the widget</label></div>
+    <div class="grid">
+      <div><label for="show">Kind of messages</label><select id="show"><option value="mixed">Bible and motivation</option><option value="bible">Bible verses only</option><option value="motivation">Motivation only</option></select></div>
+      <div><label for="every">New message every</label><select id="every"></select></div>
+    </div>
+    <h2>Messages</h2>
+    <p class="gray" id="count"></p>
+    <ul id="list"></ul>
+    <h2>Add a message</h2>
+    <div class="grid">
+      <div><label for="kind">Kind</label><select id="kind"><option value="bible">Bible verse</option><option value="motivation">Motivation</option></select></div>
+      <div><label for="title">Reference or heading</label><input type="text" id="title" maxlength="24" autocomplete="off"></div>
+    </div>
+    <p style="margin-top:16px"><label for="text">Message</label><textarea id="text" maxlength="110"></textarea><span class="gray" id="left"></span></p>
+    <button type="button" id="add">Add message</button>
+  </form>
+  <details id="access">
+    <summary>GitHub access for saving</summary>
+    <p>Saving needs a GitHub token that can change this one repository. On GitHub, open Settings, Developer settings, Fine-grained tokens. Choose only the repository <b>Motivational-Widget</b> and give it the permission <b>Contents: Read and write</b>.</p>
+    <p><label for="token">Token</label><input type="password" id="token" autocomplete="off" spellcheck="false"></p>
+    <div class="check"><input type="checkbox" id="remember"><label for="remember">Remember it in this browser</label></div>
+    <p class="gray">The token stays in this browser and is sent only to GitHub. If you don't have it remembered, it is gone when you close the tab.</p>
+    <div class="row"><button type="button" id="useToken">Use token</button><button type="button" id="forget">Forget token</button></div>
+  </details>
+</main>
+<div id="bar"><div class="row"><span id="note" role="status">Loading…</span><button type="button" class="main" id="save" disabled>Save changes</button></div></div>
+<script>
+"use strict";
+const FILE = "https://api.github.com/repos/riewekai/Motivational-Widget/contents/control.json";
+const KEY = "motivational-widget-token", TIMES = [[15, "15 minutes"], [30, "30 minutes"], [60, "hour"], [120, "2 hours"], [240, "4 hours"], [480, "8 hours"], [720, "12 hours"], [1440, "day"], [10080, "week"]];
+const $ = id => document.getElementById(id);
+let data = null, sha = null, dirty = false, busy = false;
+const token = () => sessionStorage.getItem(KEY) || localStorage.getItem(KEY) || "";
+const note = (text, bad = false) => { $("note").textContent = text; $("note").className = bad ? "bad" : ""; };
+const touch = () => { dirty = true; note("Not saved yet"); buttons(); };
+const buttons = () => { $("save").disabled = busy || !dirty || !data; };
+const oneLine = s => s.trim().replace(/\s+/g, " ");
+const decode = b64 => new TextDecoder().decode(Uint8Array.from(atob(b64.replace(/\s/g, "")), c => c.charCodeAt(0)));
+const encode = text => { let s = ""; for (const b of new TextEncoder().encode(text)) s += String.fromCharCode(b); return btoa(s); };
+
+async function github(options = {}) {
+  const headers = { Accept: "application/vnd.github+json" };
+  if (token()) headers.Authorization = "Bearer " + token();
+  const r = await fetch(FILE + (options.method ? "" : "?ref=main"), { cache: "no-store", ...options, headers });
+  if (r.ok) return r.json();
+  const reasons = { 401: "GitHub did not accept the token. Enter a new one below.", 403: "The token cannot change this repository, or GitHub's hourly limit is reached.", 404: "The control file was not found, or the token has no access to it.", 409: "The settings were changed somewhere else. Reload the page, then make your change again.", 422: "The settings were changed somewhere else. Reload the page, then make your change again." };
+  if (r.status === 401 || r.status === 403) $("access").open = true;
+  throw new Error(reasons[r.status] || "GitHub answered with error " + r.status + ".");
+}
+
+function draw() {
+  $("enabled").checked = data.enabled; $("show").value = data.show;
+  const times = TIMES.some(([m]) => m === data.changeEveryMinutes) ? TIMES : [...TIMES, [data.changeEveryMinutes, data.changeEveryMinutes + " minutes"]].sort((a, b) => a[0] - b[0]);
+  $("every").replaceChildren(...times.map(([m, name]) => new Option(name, m)));
+  $("every").value = data.changeEveryMinutes;
+  $("list").replaceChildren(...data.messages.map(m => {
+    const li = document.createElement("li"), box = document.createElement("input"), label = document.createElement("label"), title = document.createElement("b"), remove = document.createElement("button");
+    box.type = "checkbox"; box.checked = m.approved; box.id = "m" + m.id; label.htmlFor = box.id;
+    title.textContent = m.title; label.append(title, m.text);
+    li.className = m.approved ? "" : "off";
+    box.onchange = () => { m.approved = box.checked; li.className = m.approved ? "" : "off"; count(); touch(); };
+    remove.type = "button"; remove.textContent = "Remove"; remove.setAttribute("aria-label", "Remove " + m.title);
+    remove.onclick = () => { data.messages = data.messages.filter(x => x !== m); draw(); touch(); };
+    li.append(box, label, remove);
+    return li;
+  }));
+  count();
+  $("controls").hidden = false;
+}
+const count = () => { $("count").textContent = data.messages.filter(m => m.approved).length + " of " + data.messages.length + " approved. Only ticked messages appear on the widget."; };
+
+async function load() {
+  try {
+    const file = await github();
+    data = JSON.parse(decode(file.content)); sha = file.sha; dirty = false;
+    draw(); note(token() ? "Up to date" : "To save changes, add GitHub access below");
+  } catch (e) { note(e.message, true); }
+  buttons();
+}
+
+$("enabled").onchange = e => { data.enabled = e.target.checked; touch(); };
+$("show").onchange = e => { data.show = e.target.value; touch(); };
+$("every").onchange = e => { data.changeEveryMinutes = +e.target.value; touch(); };
+const room = () => { $("left").textContent = (110 - $("text").value.length) + " characters left"; };
+$("text").oninput = room; room();
+$("add").onclick = () => {
+  const text = oneLine($("text").value), kind = $("kind").value, title = oneLine($("title").value) || (kind === "motivation" ? "Motivation" : "");
+  if (!text) { note("Write the message first", true); $("text").focus(); return; }
+  if (!title) { note("Add the Bible reference, such as Psalm 23:1", true); $("title").focus(); return; }
+  if (data.messages.length >= 200) { note("There is room for 200 messages. Remove one first.", true); return; }
+  data.messages.push({ id: Math.max(0, ...data.messages.map(m => m.id)) + 1, kind, title, text, approved: true });
+  $("text").value = $("title").value = ""; room(); draw(); touch();
+};
+$("save").onclick = async () => {
+  if (!token()) { $("access").open = true; $("token").focus(); note("Add a GitHub token to save", true); return; }
+  busy = true; buttons(); note("Saving…"); $("controls").inert = true;
+  try {
+    const done = await github({ method: "PUT", body: JSON.stringify({ message: "Update the widget from the web page", branch: "main", sha, content: encode(JSON.stringify(data, null, 2) + "\n") }) });
+    sha = done.content.sha; dirty = false; note("Saved. The widget shows it after its next refresh.");
+  } catch (e) { note(e instanceof TypeError ? "No connection to GitHub. Try again." : e.message, true); }
+  busy = false; $("controls").inert = false; buttons();
+};
+$("useToken").onclick = () => {
+  const value = $("token").value.trim();
+  if (!value) { note("Paste the token first", true); return; }
+  sessionStorage.removeItem(KEY); localStorage.removeItem(KEY);
+  ($("remember").checked ? localStorage : sessionStorage).setItem(KEY, value);
+  $("token").value = ""; $("access").open = false;
+  if (data) note(dirty ? "Ready. Now save your changes." : "Ready to save changes"); else load();
+};
+$("forget").onclick = () => { sessionStorage.removeItem(KEY); localStorage.removeItem(KEY); note("Token forgotten"); };
+addEventListener("beforeunload", e => { if (dirty) e.preventDefault(); });
+load();
+</script>
+</body>
+</html>
